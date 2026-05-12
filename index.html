@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>YannCare HMS</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #1a1a1a;
+      color: #e0e0e0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ===== TOP NAV ===== */
+    .topnav {
+      background: #0d0d0d;
+      border-bottom: 1px solid #222;
+      padding: 0 24px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      z-index: 200;
+    }
+    .topnav-brand { display:flex; align-items:center; gap:10px; }
+    .topnav-icon { width:32px; height:32px; background:#4da3ff; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:16px; box-shadow:0 0 12px rgba(77,163,255,0.4); }
+    .topnav-title { font-size:15px; font-weight:700; color:#4da3ff; text-shadow:0 0 8px rgba(77,163,255,0.3); }
+    .topnav-sub { font-size:10px; color:#444; }
+    .topnav-right { display:flex; align-items:center; gap:10px; }
+    .topnav-clock { font-size:13px; font-weight:600; color:#4da3ff; background:#1a1a1a; border:1px solid #2a2a2a; border-radius:7px; padding:5px 12px; min-width:86px; text-align:center; }
+
+    /* Staff login button — optional, top nav */
+    .btn-staff-login {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: transparent;
+      border: 1px solid rgba(77,163,255,0.3);
+      color: #4da3ff;
+      padding: 6px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-staff-login:hover { background:rgba(77,163,255,0.1); border-color:#4da3ff; box-shadow:0 0 14px rgba(77,163,255,0.3); }
+    .lock-dot { width:7px; height:7px; background:#4da3ff; border-radius:50%; box-shadow:0 0 6px #4da3ff; animation:blink 2s ease-in-out infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    /* User chip — shown after login */
+    .user-chip { display:none; align-items:center; gap:8px; background:#1a1a1a; border:1px solid #2a2a2a; border-radius:24px; padding:4px 12px 4px 5px; cursor:pointer; transition:border-color 0.2s; position:relative; }
+    .user-chip.show { display:flex; }
+    .user-chip:hover { border-color:#4da3ff; }
+    .chip-avatar { width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#111; flex-shrink:0; }
+    .chip-name { font-size:13px; font-weight:600; color:#e0e0e0; }
+    .chip-role-label { font-size:10px; color:#555; }
+    .chip-arrow { font-size:10px; color:#444; margin-left:2px; }
+    .chip-dropdown { display:none; position:absolute; top:calc(100% + 8px); right:0; background:#161616; border:1px solid #2a2a2a; border-radius:12px; padding:6px; min-width:180px; z-index:999; box-shadow:0 12px 36px rgba(0,0,0,0.6); }
+    .chip-dropdown.open { display:block; }
+    .chip-item { padding:9px 13px; font-size:13px; color:#bbb; border-radius:8px; cursor:pointer; display:flex; align-items:center; gap:9px; transition:0.15s; }
+    .chip-item:hover { background:#222; color:white; }
+    .chip-divider { height:1px; background:#222; margin:4px 0; }
+    .chip-item.logout { color:#ff6b6b; }
+    .chip-item.logout:hover { background:rgba(255,107,107,0.1); }
+
+    /* Guest strip on dashboard */
+    .guest-strip { background:rgba(77,163,255,0.05); border:1px solid rgba(77,163,255,0.12); border-radius:10px; padding:11px 18px; display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; gap:12px; }
+    .guest-strip p { font-size:13px; color:#555; }
+    .guest-strip span { color:#4da3ff; }
+    .btn-login-inline { background:#4da3ff; color:#111; border:none; padding:6px 16px; border-radius:7px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; box-shadow:0 0 10px rgba(77,163,255,0.3); transition:all 0.2s; }
+    .btn-login-inline:hover { background:#74b9ff; }
+
+    /* Body wrap holds sidebar + main */
+    .body-wrap { display:flex; flex:1; overflow:hidden; }
+
+    /* ===== SIDEBAR ===== */
+    .sidebar {
+      width: 250px;
+      background: #111;
+      padding: 20px 0;
+      border-right: 1px solid #2a2a2a;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-header {
+      padding: 0 24px 20px;
+      border-bottom: 1px solid #2a2a2a;
+    }
+
+    .sidebar-header h2 {
+      color: #4da3ff;
+      font-size: 20px;
+      font-weight: 700;
+      text-shadow: 0 0 10px rgba(77,163,255,0.35);
+    }
+
+    .sidebar-header p { color: #555; font-size: 12px; }
+
+    /* Logged in user in sidebar */
+    .sidebar-user {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 24px;
+      border-bottom: 1px solid #2a2a2a;
+      margin-bottom: 4px;
+    }
+
+    .sidebar-user.show { display: flex; }
+
+    .sidebar-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .avatar-admin  { background: #4da3ff; color: #111; }
+    .avatar-doctor { background: #4caf50; color: #111; }
+
+    .sidebar-user-info { flex: 1; }
+    .sidebar-user-name { font-size: 13px; font-weight: 600; color: #e0e0e0; }
+    .sidebar-user-role { font-size: 11px; color: #555; }
+
+    .nav-menu { list-style: none; margin-top: 8px; flex: 1; }
+
+    .nav-item {
+      padding: 13px 24px;
+      color: #999;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border-left: 3px solid transparent;
+      font-size: 14px;
+    }
+
+    .nav-item:hover { background: #1a1a1a; color: #e0e0e0; border-left-color: #444; }
+    .nav-item.active { background: #1a1a1a; color: #4da3ff; border-left-color: #4da3ff; font-weight: 600; }
+
+    .back-home {
+      margin: 16px 20px;
+      padding: 11px 18px;
+      background: #1f1f1f;
+      color: #999;
+      text-decoration: none;
+      border-radius: 8px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid #2a2a2a;
+      transition: 0.2s;
+    }
+
+    .back-home:hover { background: #4da3ff; color: #111; border-color: #4da3ff; }
+
+    /* ===== MAIN ===== */
+    .main-content { flex: 1; padding: 24px; overflow-y: auto; }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ===== TOP BAR ===== */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    .top-bar h1 { font-size: 26px; font-weight: 700; color: #f0f0f0; }
+
+    .top-bar-right { display: flex; align-items: center; gap: 12px; }
+
+    .live-clock {
+      font-size: 14px;
+      font-weight: 600;
+      color: #4da3ff;
+      background: #1f1f1f;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid #2a2a2a;
+      min-width: 100px;
+      text-align: center;
+      text-shadow: 0 0 8px rgba(77,163,255,0.4);
+    }
+
+    /* User badge in top bar */
+    .user-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #1f1f1f;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      padding: 6px 14px;
+      position: relative;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .user-badge:hover { border-color: #4da3ff; }
+
+    .badge-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge-name { font-size: 13px; font-weight: 600; }
+    .badge-arrow { font-size: 10px; color: #555; }
+
+    .badge-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 10px;
+      padding: 6px;
+      min-width: 160px;
+      z-index: 500;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    }
+
+    .badge-dropdown.open { display: block; }
+
+    .dropdown-item {
+      padding: 9px 14px;
+      font-size: 13px;
+      color: #bbb;
+      border-radius: 7px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: 0.15s;
+    }
+
+    .dropdown-item:hover { background: #252525; color: white; }
+    .dropdown-item.logout-item { color: #ff6b6b; }
+    .dropdown-item.logout-item:hover { background: rgba(255,107,107,0.1); }
+
+    /* ===== PAGE ACTIONS TOOLBAR ===== */
+    .page-actions {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #1f1f1f;
+      color: #e0e0e0;
+      border: 1px solid #2a2a2a;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .action-btn:hover {
+      background: #4da3ff;
+      color: #111;
+      border-color: #4da3ff;
+      box-shadow: 0 0 12px rgba(77,163,255,0.4);
+    }
+
+    .action-btn i {
+      font-size: 16px;
+    }
+
+    /* ===== STATS ===== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .stat-card {
+      background: #1f1f1f;
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid #2a2a2a;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+    }
+
+    .stat-card.blue::before   { background: #4da3ff; box-shadow: 0 0 8px #4da3ff; }
+    .stat-card.green::before  { background: #4caf50; box-shadow: 0 0 8px #4caf50; }
+    .stat-card.amber::before  { background: #ff9800; box-shadow: 0 0 8px #ff9800; }
+    .stat-card.red::before    { background: #f44336; box-shadow: 0 0 8px #f44336; }
+
+    .stat-number { font-size: 30px; font-weight: 700; margin-bottom: 6px; }
+    .stat-label  { font-size: 13px; color: #666; }
+
+    /* ===== DASHBOARD GRID ===== */
+    .content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+    .appointments, .department-load {
+      background: #1f1f1f;
+      border-radius: 12px;
+      padding: 22px;
+      border: 1px solid #2a2a2a;
+    }
+
+    .section-header {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #ccc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .appointment-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #252525;
+    }
+
+    .appointment-item:last-child { border-bottom: none; }
+
+    .time { font-weight: 600; color: #4da3ff; width: 60px; font-size: 13px; text-shadow: 0 0 6px rgba(77,163,255,0.4); }
+    .patient-name { font-weight: 500; font-size: 13px; }
+    .dept-label { font-size: 12px; color: #666; }
+
+    /* ===== STATUS BADGES ===== */
+    .status {
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-block;
+    }
+
+    .status.done       { background: rgba(46,125,50,0.25);   color: #69db7c; border: 1px solid rgba(105,219,124,0.3); }
+    .status.scheduled  { background: rgba(245,124,0,0.2);    color: #ffa94d; border: 1px solid rgba(255,169,77,0.3); }
+    .status.admitted   { background: rgba(21,101,192,0.2);   color: #4da3ff; border: 1px solid rgba(77,163,255,0.3); }
+    .status.critical   { background: rgba(198,40,40,0.2);    color: #ff6b6b; border: 1px solid rgba(255,107,107,0.3); }
+    .status.discharged { background: rgba(46,125,50,0.25);   color: #69db7c; border: 1px solid rgba(105,219,124,0.3); }
+    .status.available  { background: rgba(46,125,50,0.25);   color: #69db7c; border: 1px solid rgba(105,219,124,0.3); }
+    .status.busy       { background: rgba(245,124,0,0.2);    color: #ffa94d; border: 1px solid rgba(255,169,77,0.3); }
+    .status.leave      { background: rgba(80,80,80,0.2);     color: #888;    border: 1px solid #444; }
+    .status.paid       { background: rgba(46,125,50,0.25);   color: #69db7c; border: 1px solid rgba(105,219,124,0.3); }
+    .status.pending    { background: rgba(245,124,0,0.2);    color: #ffa94d; border: 1px solid rgba(255,169,77,0.3); }
+
+    /* ===== DEPT BARS ===== */
+    .dept-bar-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #252525; gap: 12px; }
+    .dept-bar-row:last-child { border-bottom: none; }
+    .dept-bar-name { width: 88px; font-size: 13px; color: #aaa; }
+    .dept-bar-track { flex: 1; height: 6px; background: #2a2a2a; border-radius: 4px; overflow: hidden; }
+    .dept-bar-fill { height: 100%; background: #4da3ff; border-radius: 4px; box-shadow: 0 0 6px rgba(77,163,255,0.4); }
+    .dept-bar-fill.red { background: #f44336; box-shadow: 0 0 6px rgba(244,67,54,0.4); }
+    .dept-count { font-size: 13px; color: #666; width: 28px; text-align: right; }
+
+    /* ===== FORMS ===== */
+    .form-card {
+      background: #1f1f1f;
+      border: 1px solid #2a2a2a;
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 22px;
+    }
+
+    .form-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 18px; color: #ddd; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+    .form-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+    .form-field { display: flex; flex-direction: column; gap: 6px; }
+
+    .form-field label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; }
+
+    .form-field input,
+    .form-field select {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 14px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #333;
+      background: #161616;
+      color: #e0e0e0;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .form-field input:focus,
+    .form-field select:focus { border-color: #4da3ff; box-shadow: 0 0 10px rgba(77,163,255,0.15); }
+
+    .submit-btn {
+      background: #4da3ff;
+      color: #111;
+      border: none;
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(77,163,255,0.3);
+      transition: all 0.2s;
+    }
+
+    .submit-btn:hover { background: #74b9ff; box-shadow: 0 0 22px rgba(77,163,255,0.5); }
+
+    .success-msg {
+      display: none; margin-top: 12px; font-size: 13px;
+      color: #69db7c; background: rgba(105,219,124,0.08);
+      border: 1px solid rgba(105,219,124,0.25); padding: 8px 14px; border-radius: 7px;
+    }
+
+    .error-msg {
+      display: none; margin-top: 12px; font-size: 13px;
+      color: #ff6b6b; background: rgba(255,107,107,0.08);
+      border: 1px solid rgba(255,107,107,0.25); padding: 8px 14px; border-radius: 7px;
+    }
+
+    /* ===== TABLE ===== */
+    .table-card { 
+      background: #1f1f1f; 
+      border: 1px solid #2a2a2a; 
+      border-radius: 14px; 
+      overflow: hidden; 
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+
+    thead { background: #161616; }
+
+    th {
+      text-align: left; padding: 12px 16px;
+      font-size: 11px; font-weight: 700; color: #555;
+      text-transform: uppercase; letter-spacing: 0.8px;
+      border-bottom: 1px solid #2a2a2a;
+    }
+
+    td { padding: 13px 16px; border-bottom: 1px solid #1a1a1a; color: #ccc; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #222; }
+
+    /* Search Input */
+    .table-search {
+      width: 100%;
+      max-width: 320px;
+      padding: 10px 14px;
+      background: #161616;
+      border: 1px solid #333;
+      border-radius: 8px;
+      color: #e0e0e0;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+
+    /* ===== ACTION BUTTONS ===== */
+    .action-btns { display: flex; gap: 6px; }
+
+    .btn-edit {
+      background: rgba(77,163,255,0.12);
+      color: #4da3ff;
+      border: 1px solid rgba(77,163,255,0.25);
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-edit:hover { background: rgba(77,163,255,0.25); box-shadow: 0 0 8px rgba(77,163,255,0.3); }
+
+    .btn-delete {
+      background: rgba(255,107,107,0.1);
+      color: #ff6b6b;
+      border: 1px solid rgba(255,107,107,0.25);
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-delete:hover { background: rgba(255,107,107,0.22); box-shadow: 0 0 8px rgba(255,107,107,0.3); }
+
+    /* ===== BILLING STATS ===== */
+    .billing-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 22px; }
+
+    /* ===== EDIT MODAL ===== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px);
+      z-index: 800;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal-box {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 16px;
+      padding: 32px 36px;
+      width: 480px;
+      box-shadow: 0 0 50px rgba(77,163,255,0.12);
+    }
+
+    .modal-box h3 { font-size: 17px; font-weight: 700; color: #4da3ff; margin-bottom: 22px; }
+
+    .modal-btns { display: flex; gap: 10px; margin-top: 18px; justify-content: flex-end; }
+
+    .btn-cancel {
+      background: #2a2a2a;
+      color: #aaa;
+      border: 1px solid #333;
+      padding: 9px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn-cancel:hover { background: #333; color: white; }
+
+    /* ===== LOGIN OVERLAY ===== */
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      background: #111;
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .login-wrap {
+      width: 100%;
+      max-width: 420px;
+      padding: 20px;
+    }
+
+    .login-box {
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 20px;
+      padding: 44px;
+      text-align: center;
+      box-shadow: 0 0 60px rgba(77,163,255,0.1);
+    }
+
+    .login-icon { font-size: 42px; margin-bottom: 10px; }
+
+    .login-box h2 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #4da3ff;
+      text-shadow: 0 0 12px rgba(77,163,255,0.4);
+      margin-bottom: 4px;
+    }
+
+    .login-box .login-sub { font-size: 12px; color: #444; margin-bottom: 30px; text-transform: uppercase; letter-spacing: 1px; }
+
+    /* Role selector */
+    .role-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+      background: #111;
+      border-radius: 10px;
+      padding: 4px;
+      border: 1px solid #2a2a2a;
+    }
+
+    .role-tab {
+      flex: 1;
+      padding: 9px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #555;
+      border: none;
+      background: transparent;
+    }
+
+    .role-tab.active {
+      background: #4da3ff;
+      color: #111;
+      box-shadow: 0 0 12px rgba(77,163,255,0.4);
+    }
+
+    .login-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+      margin-bottom: 14px;
+    }
+
+    .login-field label { font-size: 11px; color: #555; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+
+    .login-field input {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 14px;
+      padding: 11px 14px;
+      border-radius: 9px;
+      border: 1px solid #2a2a2a;
+      background: #111;
+      color: #e0e0e0;
+      outline: none;
+      width: 100%;
+      transition: all 0.2s;
+    }
+
+    .login-field input:focus { border-color: #4da3ff; box-shadow: 0 0 10px rgba(77,163,255,0.15); }
+
+    .login-btn {
+      width: 100%;
+      background: #4da3ff;
+      color: #111;
+      border: none;
+      padding: 12px;
+      border-radius: 9px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+      box-shadow: 0 0 18px rgba(77,163,255,0.35);
+      transition: all 0.2s;
+    }
+
+    .login-btn:hover { background: #74b9ff; box-shadow: 0 0 28px rgba(77,163,255,0.6); }
+
+    .login-error {
+      display: none;
+      font-size: 13px;
+      color: #ff6b6b;
+      background: rgba(255,107,107,0.08);
+      border: 1px solid rgba(255,107,107,0.2);
+      padding: 9px 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+
+    .login-hint { font-size: 11px; color: #333; margin-top: 18px; }
+    .login-hint span { color: #4da3ff; }
+
+    /* Role-specific hint */
+    #hint-admin  { display: block; }
+    #hint-doctor { display: none; }
+
+    /* ===== LOGIN DRAWER (slides in from right) ===== */
+    .drawer-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); backdrop-filter:blur(4px); z-index:900; }
+    .drawer-overlay.open { display:block; }
+    .login-drawer { position:fixed; top:0; right:0; width:360px; height:100vh; background:#0f0f0f; border-left:1px solid #222; z-index:901; display:flex; flex-direction:column; animation:drawerIn 0.25s ease-out; box-shadow:-20px 0 50px rgba(0,0,0,0.5); transform:translateX(100%); }
+    .login-drawer.open { transform:translateX(0); }
+    @keyframes drawerIn { from{transform:translateX(100%)} to{transform:translateX(0)} }
+
+    .drawer-head { padding:20px 24px; border-bottom:1px solid #1a1a1a; display:flex; align-items:center; justify-content:space-between; }
+    .drawer-head h3 { font-size:16px; font-weight:700; color:#4da3ff; }
+    .drawer-close { width:28px; height:28px; background:#1f1f1f; border:1px solid #2a2a2a; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:13px; color:#888; transition:0.15s; }
+    .drawer-close:hover { background:#ff6b6b; color:white; border-color:#ff6b6b; }
+
+    .drawer-body { flex:1; overflow-y:auto; padding:24px; }
+
+    .drawer-welcome { text-align:center; margin-bottom:24px; }
+    .drawer-emoji { font-size:36px; margin-bottom:8px; }
+    .drawer-welcome h4 { font-size:15px; font-weight:700; color:#f0f0f0; margin-bottom:4px; }
+    .drawer-welcome p { font-size:12px; color:#444; }
+
+    .drawer-tabs { display:flex; gap:6px; background:#1a1a1a; border-radius:10px; padding:4px; margin-bottom:22px; border:1px solid #2a2a2a; }
+    .drawer-tab { flex:1; padding:8px; border-radius:7px; font-size:12px; font-weight:700; cursor:pointer; transition:all 0.2s; color:#444; border:none; background:transparent; }
+    .drawer-tab.active { background:#4da3ff; color:#111; box-shadow:0 0 10px rgba(77,163,255,0.35); }
+
+    /* Doctor select buttons */
+    .doctor-btn { display:flex; align-items:center; gap:10px; width:100%; background:#1a1a1a; border:1px solid #222; border-radius:10px; padding:11px 13px; margin-bottom:7px; cursor:pointer; transition:all 0.15s; color:#ccc; }
+    .doctor-btn:hover { border-color:#4da3ff; background:rgba(77,163,255,0.06); color:white; }
+    .doc-av { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#111; flex-shrink:0; }
+    .doc-btn-name { font-size:13px; font-weight:600; display:block; }
+    .doc-btn-spec { font-size:11px; color:#555; display:block; }
+
+    .drawer-hint { font-size:11px; color:#333; text-align:center; margin-top:16px; line-height:1.6; }
+    .drawer-hint span { color:#4da3ff; }
+
+    /* ===== DOCTOR SCHEDULE PAGE ===== */
+    .sched-header { background:rgba(77,163,255,0.07); border:1px solid rgba(77,163,255,0.15); border-radius:12px; padding:18px 22px; margin-bottom:18px; display:flex; align-items:center; gap:14px; }
+    .sched-doc-av { width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:700; color:#111; flex-shrink:0; }
+    .sched-doc-name { font-size:15px; font-weight:700; color:#f0f0f0; }
+    .sched-doc-spec { font-size:12px; color:#555; margin-top:2px; }
+
+    .sched-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:18px; }
+    .sched-stat { background:#1f1f1f; border:1px solid #2a2a2a; border-radius:10px; padding:14px; text-align:center; }
+    .sched-stat-num { font-size:22px; font-weight:700; }
+    .sched-stat-lbl { font-size:11px; color:#555; text-transform:uppercase; letter-spacing:0.5px; margin-top:3px; }
+
+    .timetable { background:#1f1f1f; border:1px solid #2a2a2a; border-radius:12px; overflow:hidden; }
+    .tt-day { border-bottom:1px solid #1a1a1a; }
+    .tt-day:last-child { border-bottom:none; }
+    .tt-day-head { padding:9px 16px; background:#161616; font-size:11px; font-weight:700; color:#555; text-transform:uppercase; letter-spacing:1px; display:flex; align-items:center; gap:8px; }
+    .tt-day-head em { color:#4da3ff; font-style:normal; }
+    .tt-slot { display:flex; align-items:center; padding:11px 16px; border-bottom:1px solid #1a1a1a; gap:12px; transition:background 0.15s; }
+    .tt-slot:last-child { border-bottom:none; }
+    .tt-slot:hover { background:#222; }
+    .tt-time { font-size:12px; font-weight:700; color:#4da3ff; width:52px; flex-shrink:0; }
+    .tt-patient { font-size:13px; font-weight:500; flex:1; }
+    .tt-type { font-size:11px; color:#555; width:110px; }
+
+    /* Print styles */
+    @media print {
+      .sidebar, .topnav, .page-actions, .form-card, .nav-menu, .guest-strip,
+      .top-bar-right, .drawer-overlay, .login-drawer, .modal-overlay { display: none !important; }
+      .main-content { padding: 0; overflow: visible; }
+      .table-card { box-shadow: none; border: 1px solid #ddd; }
+      body { background: white; color: black; }
+      .status { border: 1px solid #000; color: black; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== TOP NAV ===== -->
+  <div class="topnav">
+    <div class="topnav-brand">
+      <img src="data:image/jpeg;base64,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" alt="Logo" style="width:36px;height:36px;border-radius:8px;object-fit:contain;background:white;padding:2px;box-shadow:0 0 10px rgba(77,163,255,0.3);">
+      <div>
+        <div class="topnav-title">YannCare HMS</div>
+        <div class="topnav-sub">Hospital Management System</div>
+      </div>
+    </div>
+    <div class="topnav-right">
+      <div class="topnav-clock" id="topnav-clock">00:00:00</div>
+
+      <!-- Staff login button — OPTIONAL, visible to anyone but only staff can use it -->
+      <button class="btn-staff-login" id="btn-staff-login" onclick="openDrawer()">
+        <span class="lock-dot"></span> Staff Login
+      </button>
+
+      <!-- User chip — shows after login -->
+      <div class="user-chip" id="user-chip" onclick="toggleChip()">
+        <div class="chip-avatar" id="chip-av"></div>
+        <div>
+          <div class="chip-name" id="chip-name"></div>
+          <div class="chip-role-label" id="chip-role-label"></div>
+        </div>
+        <div class="chip-arrow">▾</div>
+        <div class="chip-dropdown" id="chip-dropdown">
+          <div class="chip-item" id="chip-schedule" onclick="goSchedule()" style="display:none">🗓️ My Schedule</div>
+          <div class="chip-divider"></div>
+          <div class="chip-item logout" onclick="doLogout()">🚪 Logout</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LOGIN DRAWER ===== -->
+  <div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
+  <div class="login-drawer" id="login-drawer">
+    <div class="drawer-head">
+      <h3>🔑 Staff Login</h3>
+      <div class="drawer-close" onclick="closeDrawer()">✕</div>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-welcome">
+        <div class="drawer-emoji">🏥</div>
+        <h4>Authorised Staff Only</h4>
+        <p>Patients do not have access to this area</p>
+      </div>
+
+      <div class="drawer-tabs">
+        <button class="drawer-tab active" id="dtab-admin" onclick="selectDrawerRole('admin')">🔑 Admin</button>
+        <button class="drawer-tab" id="dtab-doctor" onclick="selectDrawerRole('doctor')">👨‍⚕️ Doctor</button>
+      </div>
+
+      <!-- Admin form -->
+      <div id="drawer-admin-form">
+        <div class="login-field">
+          <label>Username</label>
+          <input type="text" id="login-user" placeholder="admin" />
+        </div>
+        <div class="login-field">
+          <label>Password</label>
+          <input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter') doAdminLogin()" />
+        </div>
+        <button class="login-btn" onclick="doAdminLogin()">Login as Admin →</button>
+        <div class="drawer-hint">Credentials: <span>admin</span> / <span>admin123</span></div>
+      </div>
+
+      <!-- Doctor select -->
+      <div id="drawer-doctor-form" style="display:none">
+        <p style="font-size:11px;color:#555;text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:10px;">Select your account</p>
+        <div class="doctor-btn" onclick="loginDoctor('Dr. Emmanuel Nkusi','Cardiologist','EN','#4da3ff')">
+          <div class="doc-av" style="background:#4da3ff">EN</div>
+          <div><span class="doc-btn-name">Dr. Emmanuel Nkusi</span><span class="doc-btn-spec">Cardiologist · Cardiology</span></div>
+        </div>
+        <div class="doctor-btn" onclick="loginDoctor('Dr. Claudine Mukamurenzi','Pediatrician','CM','#a855f7')">
+          <div class="doc-av" style="background:#a855f7">CM</div>
+          <div><span class="doc-btn-name">Dr. Claudine Mukamurenzi</span><span class="doc-btn-spec">Pediatrician · Pediatrics</span></div>
+        </div>
+        <div class="doctor-btn" onclick="loginDoctor('Dr. Patrick Uwimana','General Practitioner','PU','#4caf50')">
+          <div class="doc-av" style="background:#4caf50">PU</div>
+          <div><span class="doc-btn-name">Dr. Patrick Uwimana</span><span class="doc-btn-spec">General Practitioner · General</span></div>
+        </div>
+        <div class="doctor-btn" onclick="loginDoctor('Dr. Robert Bizimana','Orthopedic Surgeon','RB','#ff9800')">
+          <div class="doc-av" style="background:#ff9800">RB</div>
+          <div><span class="doc-btn-name">Dr. Robert Bizimana</span><span class="doc-btn-spec">Orthopedic Surgeon · Orthopedics</span></div>
+        </div>
+        <div class="doctor-btn" onclick="loginDoctor('Dr. Yvette Nzabonimana','Emergency Physician','YN','#f44336')">
+          <div class="doc-av" style="background:#f44336">YN</div>
+          <div><span class="doc-btn-name">Dr. Yvette Nzabonimana</span><span class="doc-btn-spec">Emergency Physician · Emergency</span></div>
+        </div>
+        <div class="drawer-hint">Click your name to log in instantly.<br/>No password required in demo mode.</div>
+      </div>
+
+      <div class="login-error" id="login-error" style="display:none;margin-top:12px;font-size:13px;color:#ff6b6b;background:rgba(255,107,107,0.08);border:1px solid rgba(255,107,107,0.2);padding:9px 14px;border-radius:8px;">✗ Wrong credentials. Patients are not allowed.</div>
+    </div>
+  </div>
+
+  <!-- ===== EDIT APPOINTMENT MODAL ===== -->
+  <div class="modal-overlay" id="edit-modal">
+    <div class="modal-box">
+      <h3>✏️ Edit Appointment</h3>
+      <input type="hidden" id="edit-row-id" />
+      <div class="form-grid" style="margin-bottom:14px">
+        <div class="form-field"><label>Patient Name</label><input type="text" id="edit-name" /></div>
+        <div class="form-field"><label>Doctor</label>
+          <select id="edit-doctor">
+            <option>Dr. Emmanuel Nkusi</option>
+            <option>Dr. Claudine Mukamurenzi</option>
+            <option>Dr. Patrick Uwimana</option>
+            <option>Dr. Robert Bizimana</option>
+            <option>Dr. Yvette Nzabonimana</option>
+          </select>
+        </div>
+        <div class="form-field"><label>Date</label><input type="date" id="edit-date" /></div>
+        <div class="form-field"><label>Time</label><input type="time" id="edit-time" /></div>
+        <div class="form-field"><label>Price (RWF)</label><input type="number" id="edit-price" placeholder="e.g. 50000" /></div>
+        <div class="form-field"><label>Status</label>
+          <select id="edit-status">
+            <option value="scheduled">Scheduled</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-btns">
+        <button class="btn-cancel" onclick="closeEditModal()">Cancel</button>
+        <button class="submit-btn" onclick="saveEdit()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== BODY WRAP ===== -->
+  <div class="body-wrap">
+
+  <!-- ===== SIDEBAR ===== -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h2>YannCare HMS</h2>
+      <p>Hospital Portal</p>
+    </div>
+
+    <!-- Logged in user shown in sidebar -->
+    <div class="sidebar-user" id="sidebar-user">
+      <div class="sidebar-avatar" id="sidebar-avatar"></div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-user-name" id="sidebar-uname"></div>
+        <div class="sidebar-user-role" id="sidebar-urole"></div>
+      </div>
+    </div>
+
+    <ul class="nav-menu">
+      <li class="nav-item active" data-page="dashboard">📊 Dashboard</li>
+      <li class="nav-item" data-page="patients">👥 Patients</li>
+      <li class="nav-item" data-page="doctors">👨‍⚕️ Doctors</li>
+      <li class="nav-item" data-page="appointments">📅 Appointments</li>
+      <li class="nav-item" data-page="billing">💰 Billing</li>
+      <li class="nav-item" data-page="my-schedule" id="nav-schedule" style="display:none;color:#4caf50;border-left-color:#4caf50">🗓️ My Schedule</li>
+    </ul>
+
+    <a href="banner.html" class="back-home">← Back to Home</a>
+  </div>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <div class="main-content">
+
+    <!-- ========== DASHBOARD ========== -->
+    <div class="page active" id="page-dashboard">
+      <div class="top-bar">
+        <h1>Dashboard</h1>
+        <div class="top-bar-right">
+          <div class="live-clock">00:00:00</div>
+          <!-- User dropdown -->
+          <div id="user-badge-wrap">
+            <div class="user-badge" onclick="toggleDropdown()">
+              <div class="badge-avatar" id="badge-avatar"></div>
+              <div class="badge-name" id="badge-name"></div>
+              <div class="badge-arrow">▾</div>
+              <div class="badge-dropdown" id="badge-dropdown">
+                <div class="dropdown-item">👤 My Profile</div>
+                <div class="dropdown-item">⚙️ Settings</div>
+                <div class="dropdown-item logout-item" onclick="doLogout()">🚪 Logout</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Guest strip — hidden after login -->
+      <div class="guest-strip" id="guest-strip">
+        <p>👋 Browsing as <span>Guest</span>. Staff can log in to access full features and management tools.</p>
+        <button class="btn-login-inline" onclick="openDrawer()">Staff Login</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card blue">
+          <div class="stat-number" style="color:#4da3ff;" id="stat-patients">124</div>
+          <div class="stat-label">Total Patients</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-number" style="color:#4caf50;" id="stat-admitted">18</div>
+          <div class="stat-label">Admitted Today</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-number" style="color:#ff9800;" id="stat-appts">9</div>
+          <div class="stat-label">Appointments</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-number" style="color:#f44336;" id="stat-critical">3</div>
+          <div class="stat-label">Critical Cases</div>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <div class="appointments">
+          <div class="section-header">📅 Today's Appointments</div>
+          <div class="appointment-item">
+            <div class="time">08:00</div>
+            <div><div class="patient-name">Alice Mutoni</div><div class="dept-label">Cardiology</div></div>
+            <span class="status scheduled">Scheduled</span>
+          </div>
+          <div class="appointment-item">
+            <div class="time">09:30</div>
+            <div><div class="patient-name">Jean Baptiste</div><div class="dept-label">General</div></div>
+            <span class="status done">Done</span>
+          </div>
+          <div class="appointment-item">
+            <div class="time">11:00</div>
+            <div><div class="patient-name">Diane Uwera</div><div class="dept-label">Pediatrics</div></div>
+            <span class="status scheduled">Scheduled</span>
+          </div>
+          <div class="appointment-item">
+            <div class="time">14:00</div>
+            <div><div class="patient-name">Eric Habimana</div><div class="dept-label">Orthopedics</div></div>
+            <span class="status scheduled">Scheduled</span>
+          </div>
+          <div class="appointment-item">
+            <div class="time">15:30</div>
+            <div><div class="patient-name">Marie Ingabire</div><div class="dept-label">Neurology</div></div>
+            <span class="status done">Done</span>
+          </div>
+        </div>
+
+        <div class="department-load">
+          <div class="section-header">🏥 Department Load</div>
+          <div class="dept-bar-row"><div class="dept-bar-name">General</div><div class="dept-bar-track"><div class="dept-bar-fill" style="width:85%"></div></div><div class="dept-count">42</div></div>
+          <div class="dept-bar-row"><div class="dept-bar-name">Cardiology</div><div class="dept-bar-track"><div class="dept-bar-fill" style="width:60%"></div></div><div class="dept-count">30</div></div>
+          <div class="dept-bar-row"><div class="dept-bar-name">Pediatrics</div><div class="dept-bar-track"><div class="dept-bar-fill" style="width:44%"></div></div><div class="dept-count">22</div></div>
+          <div class="dept-bar-row"><div class="dept-bar-name">Orthopedics</div><div class="dept-bar-track"><div class="dept-bar-fill" style="width:30%"></div></div><div class="dept-count">15</div></div>
+          <div class="dept-bar-row"><div class="dept-bar-name">Neurology</div><div class="dept-bar-track"><div class="dept-bar-fill" style="width:20%"></div></div><div class="dept-count">10</div></div>
+          <div class="dept-bar-row"><div class="dept-bar-name">Emergency</div><div class="dept-bar-track"><div class="dept-bar-fill red" style="width:10%"></div></div><div class="dept-count" style="color:#f44336">5</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== PATIENTS ========== -->
+    <div class="page" id="page-patients">
+      <div class="top-bar">
+        <h1>Patients Report</h1>
+        <div class="top-bar-right"><div class="live-clock">00:00:00</div></div>
+      </div>
+
+      <div class="page-actions">
+        <button class="action-btn" onclick="printReport('patients')">
+          🖨️ Print Patient Report
+        </button>
+        <button class="action-btn" onclick="exportToCSV('patients')">
+          📥 Export CSV
+        </button>
+        <input type="text" id="patient-search" class="table-search" placeholder="Search patients..." onkeyup="filterTable('patients')">
+      </div>
+
+      <div class="form-card">
+        <h3>Register New Patient</h3>
+        <div class="form-grid">
+          <div class="form-field"><label>Full Name</label><input type="text" id="p-name" placeholder="e.g. Alice Mutoni" /></div>
+          <div class="form-field"><label>Age</label><input type="number" id="p-age" placeholder="e.g. 30" /></div>
+          <div class="form-field"><label>Department</label>
+            <select id="p-dept">
+              <option>General</option><option>Cardiology</option><option>Pediatrics</option>
+              <option>Orthopedics</option><option>Neurology</option><option>Emergency</option>
+            </select>
+          </div>
+          <div class="form-field"><label>Status</label>
+            <select id="p-status">
+              <option value="admitted">Admitted</option>
+              <option value="critical">Critical</option>
+              <option value="discharged">Discharged</option>
+            </select>
+          </div>
+        </div>
+        <button class="submit-btn" onclick="addPatient()">Register Patient</button>
+        <div class="success-msg" id="p-success">✓ Patient registered successfully!</div>
+        <div class="error-msg" id="p-error">✗ Please fill in all fields.</div>
+      </div>
+
+      <div class="table-card">
+        <table id="patient-table-full">
+          <thead><tr><th>Patient ID</th><th>Full Name</th><th>Age</th><th>Department</th><th>Status</th><th>Admitted</th></tr></thead>
+          <tbody id="patient-table">
+            <tr><td>P-001</td><td>Alice Mutoni</td><td>34</td><td>Cardiology</td><td><span class="status admitted">Admitted</span></td><td>Apr 25, 2026</td></tr>
+            <tr><td>P-002</td><td>Jean Baptiste</td><td>52</td><td>General</td><td><span class="status discharged">Discharged</span></td><td>Apr 24, 2026</td></tr>
+            <tr><td>P-003</td><td>Diane Uwera</td><td>7</td><td>Pediatrics</td><td><span class="status critical">Critical</span></td><td>Apr 26, 2026</td></tr>
+            <tr><td>P-004</td><td>Eric Habimana</td><td>45</td><td>Orthopedics</td><td><span class="status admitted">Admitted</span></td><td>Apr 27, 2026</td></tr>
+            <tr><td>P-005</td><td>Marie Ingabire</td><td>29</td><td>Neurology</td><td><span class="status admitted">Admitted</span></td><td>Apr 27, 2026</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ========== DOCTORS ========== -->
+    <div class="page" id="page-doctors">
+      <div class="top-bar">
+        <h1>Doctors Report</h1>
+        <div class="top-bar-right"><div class="live-clock">00:00:00</div></div>
+      </div>
+
+      <div class="page-actions">
+        <button class="action-btn" onclick="printReport('doctors')">
+          🖨️ Print Doctors Report
+        </button>
+        <button class="action-btn" onclick="exportToCSV('doctors')">
+          📥 Export CSV
+        </button>
+        <input type="text" id="doctor-search" class="table-search" placeholder="Search doctors..." onkeyup="filterTable('doctors')">
+      </div>
+
+      <div class="table-card">
+        <table id="doctor-table-full">
+          <thead><tr><th>Doctor ID</th><th>Full Name</th><th>Specialization</th><th>Department</th><th>Status</th><th>Patients</th></tr></thead>
+          <tbody>
+            <tr><td>D-001</td><td>Dr. Emmanuel Nkusi</td><td>Cardiologist</td><td>Cardiology</td><td><span class="status available">Available</span></td><td>12</td></tr>
+            <tr><td>D-002</td><td>Dr. Claudine Mukamurenzi</td><td>Pediatrician</td><td>Pediatrics</td><td><span class="status busy">Busy</span></td><td>8</td></tr>
+            <tr><td>D-003</td><td>Dr. Patrick Uwimana</td><td>General Practitioner</td><td>General</td><td><span class="status available">Available</span></td><td>21</td></tr>
+            <tr><td>D-004</td><td>Dr. Sandrine Kayitesi</td><td>Neurologist</td><td>Neurology</td><td><span class="status leave">On Leave</span></td><td>0</td></tr>
+            <tr><td>D-005</td><td>Dr. Robert Bizimana</td><td>Orthopedic Surgeon</td><td>Orthopedics</td><td><span class="status busy">Busy</span></td><td>6</td></tr>
+            <tr><td>D-006</td><td>Dr. Yvette Nzabonimana</td><td>Emergency Physician</td><td>Emergency</td><td><span class="status available">Available</span></td><td>5</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ========== APPOINTMENTS ========== -->
+    <div class="page" id="page-appointments">
+      <div class="top-bar">
+        <h1>Appointments</h1>
+        <div class="top-bar-right"><div class="live-clock">00:00:00</div></div>
+      </div>
+
+      <div class="form-card">
+        <h3>Book New Appointment</h3>
+        <div class="form-grid form-grid-3">
+          <div class="form-field"><label>Patient Name</label><input type="text" id="a-name" placeholder="Full name" /></div>
+          <div class="form-field"><label>Doctor</label>
+            <select id="a-doctor" onchange="setAutoPrice()">
+              <option value="Dr. Emmanuel Nkusi" data-price="150000">Dr. Emmanuel Nkusi — RWF 150,000</option>
+              <option value="Dr. Claudine Mukamurenzi" data-price="80000">Dr. Claudine Mukamurenzi — RWF 80,000</option>
+              <option value="Dr. Patrick Uwimana" data-price="50000">Dr. Patrick Uwimana — RWF 50,000</option>
+              <option value="Dr. Robert Bizimana" data-price="200000">Dr. Robert Bizimana — RWF 200,000</option>
+              <option value="Dr. Yvette Nzabonimana" data-price="120000">Dr. Yvette Nzabonimana — RWF 120,000</option>
+            </select>
+          </div>
+          <div class="form-field"><label>Consultation Fee (RWF) — Auto</label><input type="text" id="a-price" placeholder="Select a doctor above" readonly style="background:#111;color:#4da3ff;font-weight:700;cursor:default;" /></div>
+          <div class="form-field"><label>Date</label><input type="date" id="a-date" /></div>
+          <div class="form-field"><label>Time</label><input type="time" id="a-time" /></div>
+        </div>
+        <button class="submit-btn" onclick="addAppointment()">Book Appointment</button>
+        <div class="success-msg" id="a-success">✓ Appointment booked successfully!</div>
+        <div class="error-msg" id="a-error">✗ Please fill in all fields.</div>
+      </div>
+
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Ref No.</th><th>Patient</th><th>Doctor</th>
+              <th>Date</th><th>Time</th><th>Price (RWF)</th>
+              <th>Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="appt-table">
+            <tr data-id="A-001">
+              <td>A-001</td><td>Alice Mutoni</td><td>Dr. Emmanuel Nkusi</td>
+              <td>Apr 27, 2026</td><td>08:00</td><td>50,000</td>
+              <td><span class="status scheduled">Scheduled</span></td>
+              <td><div class="action-btns"><button class="btn-edit" onclick="openEdit(this)">✏️ Edit</button><button class="btn-delete" onclick="deleteRow(this)">🗑 Delete</button></div></td>
+            </tr>
+            <tr data-id="A-002">
+              <td>A-002</td><td>Jean Baptiste</td><td>Dr. Patrick Uwimana</td>
+              <td>Apr 27, 2026</td><td>09:30</td><td>85,000</td>
+              <td><span class="status done">Done</span></td>
+              <td><div class="action-btns"><button class="btn-edit" onclick="openEdit(this)">✏️ Edit</button><button class="btn-delete" onclick="deleteRow(this)">🗑 Delete</button></div></td>
+            </tr>
+            <tr data-id="A-003">
+              <td>A-003</td><td>Diane Uwera</td><td>Dr. Claudine Mukamurenzi</td>
+              <td>Apr 27, 2026</td><td>11:00</td><td>40,000</td>
+              <td><span class="status scheduled">Scheduled</span></td>
+              <td><div class="action-btns"><button class="btn-edit" onclick="openEdit(this)">✏️ Edit</button><button class="btn-delete" onclick="deleteRow(this)">🗑 Delete</button></div></td>
+            </tr>
+            <tr data-id="A-004">
+              <td>A-004</td><td>Eric Habimana</td><td>Dr. Robert Bizimana</td>
+              <td>Apr 27, 2026</td><td>14:00</td><td>120,000</td>
+              <td><span class="status scheduled">Scheduled</span></td>
+              <td><div class="action-btns"><button class="btn-edit" onclick="openEdit(this)">✏️ Edit</button><button class="btn-delete" onclick="deleteRow(this)">🗑 Delete</button></div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ========== BILLING ========== -->
+    <div class="page" id="page-billing">
+      <div class="top-bar">
+        <h1>Billing</h1>
+        <div class="top-bar-right"><div class="live-clock">00:00:00</div></div>
+      </div>
+
+      <div class="billing-stats">
+        <div class="stat-card blue"><div class="stat-number" style="color:#4da3ff;">RWF 4.2M</div><div class="stat-label">Total Billed</div></div>
+        <div class="stat-card green"><div class="stat-number" style="color:#4caf50;">RWF 3.1M</div><div class="stat-label">Collected</div></div>
+        <div class="stat-card amber"><div class="stat-number" style="color:#ff9800;">RWF 1.1M</div><div class="stat-label">Pending</div></div>
+      </div>
+
+      <div class="table-card">
+        <table>
+          <thead><tr><th>Invoice No.</th><th>Patient</th><th>Department</th><th>Amount (RWF)</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody>
+            <tr><td>INV-001</td><td>Alice Mutoni</td><td>Cardiology</td><td>320,000</td><td><span class="status paid">Paid</span></td><td>Apr 25, 2026</td></tr>
+            <tr><td>INV-002</td><td>Jean Baptiste</td><td>General</td><td>85,000</td><td><span class="status paid">Paid</span></td><td>Apr 24, 2026</td></tr>
+            <tr><td>INV-003</td><td>Diane Uwera</td><td>Pediatrics</td><td>210,000</td><td><span class="status pending">Pending</span></td><td>Apr 26, 2026</td></tr>
+            <tr><td>INV-004</td><td>Eric Habimana</td><td>Orthopedics</td><td>450,000</td><td><span class="status pending">Pending</span></td><td>Apr 27, 2026</td></tr>
+            <tr><td>INV-005</td><td>Marie Ingabire</td><td>Neurology</td><td>175,000</td><td><span class="status paid">Paid</span></td><td>Apr 27, 2026</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ========== MY SCHEDULE ========== -->
+    <div class="page" id="page-my-schedule">
+      <div class="top-bar"><h1>My Schedule</h1></div>
+      <div class="sched-header">
+        <div class="sched-doc-av" id="sched-av"></div>
+        <div>
+          <div class="sched-doc-name" id="sched-name"></div>
+          <div class="sched-doc-spec" id="sched-spec"></div>
+        </div>
+      </div>
+      <div class="sched-stats">
+        <div class="sched-stat"><div class="sched-stat-num" style="color:#4da3ff">5</div><div class="sched-stat-lbl">This Week</div></div>
+        <div class="sched-stat"><div class="sched-stat-num" style="color:#69db7c">2</div><div class="sched-stat-lbl">Done Today</div></div>
+        <div class="sched-stat"><div class="sched-stat-num" style="color:#ffa94d">3</div><div class="sched-stat-lbl">Upcoming</div></div>
+      </div>
+      <div class="timetable" id="sched-timetable"></div>
+    </div>
+
+  </div><!-- end main-content -->
+  </div><!-- end body-wrap -->
+
+  <script>
+    // ===== DOCTOR SCHEDULES =====
+    var SCHEDULES = {
+      'Dr. Emmanuel Nkusi': { spec:'Cardiologist · Cardiology', color:'#4da3ff', days:[
+        {day:'Monday',   slots:[{t:'08:00',p:'Alice Mutoni',type:'Follow-up',s:'done'},{t:'10:00',p:'Robert Mugisha',type:'Consultation',s:'scheduled'}]},
+        {day:'Tuesday',  slots:[{t:'09:00',p:'Grace Uwimana',type:'Checkup',s:'scheduled'},{t:'11:30',p:'John Bizimana',type:'ECG Review',s:'scheduled'}]},
+        {day:'Wednesday',slots:[{t:'08:30',p:'Sophia Kaneza',type:'Consultation',s:'done'}]},
+        {day:'Thursday', slots:[{t:'10:00',p:'David Nkurunziza',type:'Follow-up',s:'scheduled'},{t:'14:00',p:'Claudette Mukamana',type:'Checkup',s:'scheduled'}]},
+        {day:'Friday',   slots:[{t:'09:00',p:'Eric Habimana',type:'Consultation',s:'done'}]}
+      ]},
+      'Dr. Claudine Mukamurenzi': { spec:'Pediatrician · Pediatrics', color:'#a855f7', days:[
+        {day:'Monday',   slots:[{t:'08:00',p:'Diane Uwera (age 7)',type:'Emergency',s:'critical'},{t:'10:30',p:'Baby Uwimana',type:'Vaccination',s:'done'}]},
+        {day:'Tuesday',  slots:[{t:'09:00',p:'Tom Mugabo (age 5)',type:'Checkup',s:'scheduled'}]},
+        {day:'Wednesday',slots:[{t:'11:00',p:'Lisa Kayitesi (age 9)',type:'Consultation',s:'scheduled'},{t:'13:00',p:'Paul Neza (age 12)',type:'Follow-up',s:'scheduled'}]},
+        {day:'Thursday', slots:[{t:'08:30',p:'Baby Habimana',type:'Vaccination',s:'done'}]},
+        {day:'Friday',   slots:[{t:'10:00',p:'Sara Ingabire (age 6)',type:'Consultation',s:'scheduled'}]}
+      ]},
+      'Dr. Patrick Uwimana': { spec:'General Practitioner · General', color:'#4caf50', days:[
+        {day:'Monday',   slots:[{t:'08:00',p:'Jean Baptiste',type:'Consultation',s:'done'},{t:'09:30',p:'Marie Ingabire',type:'Checkup',s:'done'},{t:'11:00',p:'Claude Nzeyimana',type:'Follow-up',s:'scheduled'}]},
+        {day:'Tuesday',  slots:[{t:'08:30',p:'Agnes Mukamana',type:'Consultation',s:'scheduled'},{t:'10:00',p:'Frank Habimana',type:'Checkup',s:'scheduled'}]},
+        {day:'Wednesday',slots:[{t:'09:00',p:'Olive Kayitesi',type:'Consultation',s:'done'}]},
+        {day:'Thursday', slots:[{t:'08:00',p:'Victor Nkurunziza',type:'Follow-up',s:'scheduled'},{t:'10:00',p:'Rose Uwera',type:'Checkup',s:'scheduled'}]},
+        {day:'Friday',   slots:[{t:'09:30',p:'Sandra Mugisha',type:'Checkup',s:'done'}]}
+      ]},
+      'Dr. Robert Bizimana': { spec:'Orthopedic Surgeon · Orthopedics', color:'#ff9800', days:[
+        {day:'Monday',   slots:[{t:'08:00',p:'Eric Habimana',type:'Surgery Prep',s:'scheduled'},{t:'13:00',p:'Joseph Nkusi',type:'Post-op Review',s:'done'}]},
+        {day:'Tuesday',  slots:[{t:'09:00',p:'Alice Mutoni',type:'X-Ray Review',s:'scheduled'}]},
+        {day:'Wednesday',slots:[{t:'08:00',p:'Patrick Uwimana',type:'Surgery',s:'done'},{t:'14:00',p:'Rosette Kayitesi',type:'Consultation',s:'scheduled'}]},
+        {day:'Thursday', slots:[{t:'10:00',p:'Innocent Nzeyimana',type:'Follow-up',s:'scheduled'}]},
+        {day:'Friday',   slots:[{t:'09:00',p:'Jolie Habimana',type:'Consultation',s:'scheduled'},{t:'11:00',p:'Gerald Mugabo',type:'Surgery Prep',s:'scheduled'}]}
+      ]},
+      'Dr. Yvette Nzabonimana': { spec:'Emergency Physician · Emergency', color:'#f44336', days:[
+        {day:'Monday',   slots:[{t:'00:00',p:'Emergency — On Call',type:'Emergency Duty',s:'scheduled'}]},
+        {day:'Tuesday',  slots:[{t:'08:00',p:'Trauma Case #1',type:'Emergency',s:'done'},{t:'14:00',p:'Accident Case #2',type:'Emergency',s:'done'}]},
+        {day:'Wednesday',slots:[{t:'00:00',p:'Emergency — On Call',type:'Emergency Duty',s:'scheduled'}]},
+        {day:'Thursday', slots:[{t:'10:00',p:'Beatrice Mugisha',type:'Emergency Review',s:'scheduled'}]},
+        {day:'Friday',   slots:[{t:'00:00',p:'Emergency — On Call',type:'Emergency Duty',s:'scheduled'}]}
+      ]}
+    };
+
+    var currentDoctor = null;
+
+    // ===== DRAWER =====
+    function openDrawer() {
+      document.getElementById('drawer-overlay').classList.add('open');
+      document.getElementById('login-drawer').classList.add('open');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawer-overlay').classList.remove('open');
+      document.getElementById('login-drawer').classList.remove('open');
+    }
+
+    // ===== DRAWER ROLE TABS =====
+    function selectDrawerRole(role) {
+      document.getElementById('dtab-admin').classList.toggle('active', role === 'admin');
+      document.getElementById('dtab-doctor').classList.toggle('active', role === 'doctor');
+      document.getElementById('drawer-admin-form').style.display  = role === 'admin'  ? 'block' : 'none';
+      document.getElementById('drawer-doctor-form').style.display = role === 'doctor' ? 'block' : 'none';
+      document.getElementById('login-error').style.display = 'none';
+    }
+
+    // ===== ADMIN LOGIN =====
+    function doAdminLogin() {
+      var user = document.getElementById('login-user').value.trim();
+      var pass = document.getElementById('login-pass').value.trim();
+      var errEl = document.getElementById('login-error');
+      if (user === 'admin' && pass === 'admin123') {
+        setUser('A', 'Admin', 'System Administrator', '#4da3ff', false);
+        closeDrawer();
+      } else {
+        errEl.style.display = 'block';
+        document.getElementById('login-pass').value = '';
+        setTimeout(function() { errEl.style.display = 'none'; }, 3000);
+      }
+    }
+
+    // ===== DOCTOR LOGIN =====
+    function loginDoctor(name, spec, initials, color) {
+      currentDoctor = name;
+      setUser(initials, name.split(' ').slice(0,2).join(' '), spec, color, true);
+      renderSchedule(name);
+      closeDrawer();
+    }
+
+    // ===== SET LOGGED IN UI =====
+    function setUser(initials, displayName, role, color, isDoctor) {
+      // Hide login btn, show chip
+      document.getElementById('btn-staff-login').style.display = 'none';
+      var chip = document.getElementById('user-chip');
+      chip.classList.add('show');
+
+      // Chip
+      var av = document.getElementById('chip-av');
+      av.textContent = initials;
+      av.style.background = color;
+      av.style.color = '#111';
+      document.getElementById('chip-name').textContent = displayName.length > 16 ? displayName.split(' ').slice(-1)[0] : displayName;
+      document.getElementById('chip-role-label').textContent = role.split('·')[0].trim();
+
+      // Show My Schedule in chip only for doctors
+      document.getElementById('chip-schedule').style.display = isDoctor ? 'flex' : 'none';
+
+      // Sidebar user
+      var su = document.getElementById('sidebar-user');
+      su.classList.add('show');
+      var sa = document.getElementById('sidebar-avatar');
+      sa.textContent = initials;
+      sa.style.cssText = 'background:'+color+';color:#111;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;';
+      document.getElementById('sidebar-uname').textContent = displayName.length > 18 ? initials : displayName.split(' ').slice(0,2).join(' ');
+      document.getElementById('sidebar-urole').textContent = role.split('·')[0].trim();
+
+      // Show My Schedule in sidebar for doctors
+      document.getElementById('nav-schedule').style.display = isDoctor ? 'flex' : 'none';
+
+      // Hide guest strip
+      var gs = document.getElementById('guest-strip');
+      if (gs) gs.style.display = 'none';
+
+      // Keep old badge working too
+      var ba = document.getElementById('badge-avatar');
+      if (ba) { ba.textContent = initials; ba.style.cssText = 'background:'+color+';color:#111;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;'; }
+      var bn = document.getElementById('badge-name');
+      if (bn) bn.textContent = isDoctor ? 'Doctor' : 'Admin';
+    }
+
+    // ===== RENDER SCHEDULE =====
+    function renderSchedule(name) {
+      var data = SCHEDULES[name];
+      if (!data) return;
+
+      var av = document.getElementById('sched-av');
+      av.textContent = name.split(' ').slice(1,3).map(function(w){return w[0];}).join('');
+      av.style.cssText = 'background:'+data.color+';color:#111;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;flex-shrink:0;';
+      document.getElementById('sched-name').textContent = name;
+      document.getElementById('sched-spec').textContent = data.spec;
+
+      var html = '';
+      data.days.forEach(function(day) {
+        html += '<div class="tt-day">';
+        html += '<div class="tt-day-head">' + day.day + ' <em>— ' + day.slots.length + ' patient' + (day.slots.length!==1?'s':'') + '</em></div>';
+        day.slots.forEach(function(slot) {
+          var cls = slot.s==='done' ? 'done' : slot.s==='critical' ? 'critical' : 'scheduled';
+          var lbl = slot.s==='done' ? 'Done'  : slot.s==='critical' ? 'Critical' : 'Scheduled';
+          html += '<div class="tt-slot"><div class="tt-time">'+slot.t+'</div><div class="tt-patient">'+slot.p+'</div><div class="tt-type">'+slot.type+'</div><span class="status '+cls+'">'+lbl+'</span></div>';
+        });
+        html += '</div>';
+      });
+      document.getElementById('sched-timetable').innerHTML = html;
+    }
+
+    // ===== GO TO SCHEDULE =====
+    function goSchedule() {
+      document.getElementById('chip-dropdown').classList.remove('open');
+      document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
+      document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+      document.getElementById('nav-schedule').classList.add('active');
+      document.getElementById('page-my-schedule').classList.add('active');
+    }
+
+    // ===== CHIP TOGGLE =====
+    function toggleChip() {
+      document.getElementById('chip-dropdown').classList.toggle('open');
+    }
+
+    document.addEventListener('click', function(e) {
+      var chip = document.getElementById('user-chip');
+      if (chip && !chip.contains(e.target)) document.getElementById('chip-dropdown').classList.remove('open');
+    });
+
+    // ===== LOGOUT =====
+    function doLogout() {
+      currentDoctor = null;
+      document.getElementById('chip-dropdown').classList.remove('open');
+      document.getElementById('user-chip').classList.remove('show');
+      document.getElementById('btn-staff-login').style.display = 'flex';
+      document.getElementById('sidebar-user').classList.remove('show');
+      document.getElementById('nav-schedule').style.display = 'none';
+      document.getElementById('login-user').value = '';
+      document.getElementById('login-pass').value = '';
+      var gs = document.getElementById('guest-strip');
+      if (gs) gs.style.display = 'flex';
+      // Go back to dashboard
+      document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
+      document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+      document.querySelector('[data-page="dashboard"]').classList.add('active');
+      document.getElementById('page-dashboard').classList.add('active');
+      selectDrawerRole('admin');
+    }
+
+    // ===== NAVIGATION =====
+    document.querySelectorAll('.nav-item').forEach(function(item) {
+      item.addEventListener('click', function() {
+        document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
+        document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+        item.classList.add('active');
+        document.getElementById('page-' + item.getAttribute('data-page')).classList.add('active');
+      });
+    });
+
+    function toggleDropdown() {
+      var d = document.getElementById('badge-dropdown');
+      if (d) d.classList.toggle('open');
+    }
+
+    // ===== SHOW MSG =====
+    function showMsg(id) {
+      var el = document.getElementById(id);
+      el.style.display = 'block';
+      setTimeout(function(){el.style.display='none';}, 2500);
+    }
+
+    // ===== COUNTERS =====
+    var patientCount=124, admittedCount=18, criticalCount=3, apptCount=4;
+
+    // ===== ADD PATIENT =====
+    function addPatient() {
+      var name=document.getElementById('p-name').value.trim();
+      var age=document.getElementById('p-age').value.trim();
+      var dept=document.getElementById('p-dept').value;
+      var status=document.getElementById('p-status').value;
+      if(!name||!age){showMsg('p-error');return;}
+      patientCount++;
+      if(status==='admitted') admittedCount++;
+      if(status==='critical') criticalCount++;
+      document.getElementById('stat-patients').textContent=patientCount;
+      document.getElementById('stat-admitted').textContent=admittedCount;
+      document.getElementById('stat-critical').textContent=criticalCount;
+      var id='P-'+String(patientCount).padStart(3,'0');
+      var ds=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+      var m={admitted:{cls:'admitted',lbl:'Admitted'},critical:{cls:'critical',lbl:'Critical'},discharged:{cls:'discharged',lbl:'Discharged'}};
+      var s=m[status];
+      document.getElementById('patient-table').insertAdjacentHTML('beforeend',
+        '<tr><td>'+id+'</td><td>'+name+'</td><td>'+age+'</td><td>'+dept+'</td><td><span class="status '+s.cls+'">'+s.lbl+'</span></td><td>'+ds+'</td></tr>');
+      document.getElementById('p-name').value='';document.getElementById('p-age').value='';
+      showMsg('p-success');
+    }
+
+    // ===== ADD APPOINTMENT =====
+    function addAppointment() {
+      var name=document.getElementById('a-name').value.trim();
+      var doctor=document.getElementById('a-doctor').value;
+      var date=document.getElementById('a-date').value;
+      var time=document.getElementById('a-time').value;
+      var price=document.getElementById('a-price').value.trim();
+      if(!name||!date||!time){showMsg('a-error');return;}
+      apptCount++;
+      document.getElementById('stat-appts').textContent=parseInt(document.getElementById('stat-appts').textContent)+1;
+      var ref='A-'+String(apptCount).padStart(3,'0');
+      var ds=new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+      var ps=price?parseInt(price).toLocaleString():'—';
+      document.getElementById('appt-table').insertAdjacentHTML('beforeend',
+        '<tr data-id="'+ref+'"><td>'+ref+'</td><td>'+name+'</td><td>'+doctor+'</td><td>'+ds+'</td><td>'+time+'</td><td>'+ps+'</td>'+
+        '<td><span class="status scheduled">Scheduled</span></td>'+
+        '<td><div class="action-btns"><button class="btn-edit" onclick="openEdit(this)">✏️ Edit</button><button class="btn-delete" onclick="deleteRow(this)">🗑 Delete</button></div></td></tr>');
+      document.getElementById('a-name').value='';document.getElementById('a-date').value='';
+      document.getElementById('a-time').value='';document.getElementById('a-price').value='';
+      showMsg('a-success');
+    }
+
+    // ===== DELETE =====
+    function deleteRow(btn) {
+      if(confirm('Delete this appointment?')){
+        btn.closest('tr').remove();
+        var c=parseInt(document.getElementById('stat-appts').textContent);
+        if(c>0) document.getElementById('stat-appts').textContent=c-1;
+      }
+    }
+
+    // ===== EDIT =====
+    function openEdit(btn) {
+      var row=btn.closest('tr'), cells=row.querySelectorAll('td');
+      document.getElementById('edit-name').value=cells[1].textContent;
+      document.getElementById('edit-doctor').value=cells[2].textContent;
+      var d=new Date(cells[3].textContent);
+      if(!isNaN(d)) document.getElementById('edit-date').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      document.getElementById('edit-time').value=cells[4].textContent;
+      document.getElementById('edit-price').value=cells[5].textContent.replace(/,/g,'').replace('—','');
+      document.getElementById('edit-status').value=cells[6].querySelector('.status').textContent.toLowerCase();
+      document.getElementById('edit-modal')._row=row;
+      document.getElementById('edit-modal').classList.add('open');
+    }
+
+    function saveEdit() {
+      var row=document.getElementById('edit-modal')._row, cells=row.querySelectorAll('td');
+      var name=document.getElementById('edit-name').value.trim();
+      var doctor=document.getElementById('edit-doctor').value;
+      var date=document.getElementById('edit-date').value;
+      var time=document.getElementById('edit-time').value;
+      var price=document.getElementById('edit-price').value.trim();
+      var status=document.getElementById('edit-status').value;
+      if(!name||!date||!time){alert('Fill all fields.');return;}
+      var ds=new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+      var ps=price?parseInt(price).toLocaleString():'—';
+      cells[1].textContent=name; cells[2].textContent=doctor; cells[3].textContent=ds;
+      cells[4].textContent=time; cells[5].textContent=ps;
+      cells[6].innerHTML='<span class="status '+(status==='done'?'done':'scheduled')+'">'+(status==='done'?'Done':'Scheduled')+'</span>';
+      document.getElementById('edit-modal').classList.remove('open');
+    }
+
+    function closeEditModal(){document.getElementById('edit-modal').classList.remove('open');}
+
+    // ===== LIVE CLOCK =====
+    setInterval(function(){
+      var n=new Date(), t=n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0')+':'+n.getSeconds().toString().padStart(2,'0');
+      document.getElementById('topnav-clock').textContent=t;
+      document.querySelectorAll('.live-clock').forEach(function(el){el.textContent=t;});
+    }, 1000);
+  
+    // ===== AUTO PRICE ON DOCTOR SELECT =====
+    var DOCTOR_PRICES = {
+      'Dr. Emmanuel Nkusi': 150000,
+      'Dr. Claudine Mukamurenzi': 80000,
+      'Dr. Patrick Uwimana': 50000,
+      'Dr. Robert Bizimana': 200000,
+      'Dr. Yvette Nzabonimana': 120000
+    };
+
+    function setAutoPrice() {
+      var sel = document.getElementById('a-doctor');
+      var doctor = sel.value;
+      var price = DOCTOR_PRICES[doctor];
+      var priceEl = document.getElementById('a-price');
+      if (price) {
+        priceEl.value = parseInt(price).toLocaleString();
+      }
+    }
+
+    // ===== NEW PROFESSIONAL FEATURES =====
+    function printReport(type) {
+      const originalTitle = document.title;
+      if (type === 'patients') {
+        document.title = "YannCare HMS - Patient Report";
+      } else {
+        document.title = "YannCare HMS - Doctors Report";
+      }
+      window.print();
+      document.title = originalTitle;
+    }
+
+    function exportToCSV(type) {
+      let csv = [];
+      if (type === 'patients') {
+        csv.push(['Patient ID','Full Name','Age','Department','Status','Admitted']);
+        document.querySelectorAll('#patient-table tr').forEach(row => {
+          const cells = Array.from(row.cells).map(cell => {
+            const text = cell.textContent.trim();
+            return `"${text.replace(/"/g, '""')}"`;
+          });
+          csv.push(cells);
+        });
+        downloadCSV(csv, 'patients_report.csv');
+      } else {
+        csv.push(['Doctor ID','Full Name','Specialization','Department','Status','Patients']);
+        document.querySelectorAll('#doctor-table-full tbody tr').forEach(row => {
+          const cells = Array.from(row.cells).map(cell => {
+            const text = cell.textContent.trim();
+            return `"${text.replace(/"/g, '""')}"`;
+          });
+          csv.push(cells);
+        });
+        downloadCSV(csv, 'doctors_report.csv');
+      }
+    }
+
+    function downloadCSV(csvArray, filename) {
+      const csvContent = csvArray.join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      link.setAttribute('download', filename);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function filterTable(type) {
+      const searchTerm = (type === 'patients' ? 
+        document.getElementById('patient-search').value : 
+        document.getElementById('doctor-search').value).toLowerCase();
+
+      if (type === 'patients') {
+        const rows = document.querySelectorAll('#patient-table tr');
+        rows.forEach(row => {
+          const text = row.textContent.toLowerCase();
+          row.style.display = text.includes(searchTerm) ? '' : 'none';
+        });
+      } else {
+        const rows = document.querySelectorAll('#doctor-table-full tbody tr');
+        rows.forEach(row => {
+          const text = row.textContent.toLowerCase();
+          row.style.display = text.includes(searchTerm) ? '' : 'none';
+        });
+      }
+    }
+
+    // Set initial price on page load
+    window.addEventListener('load', function() {
+      setAutoPrice();
+      
+      // Add subtle table row animation
+      const style = document.createElement('style');
+      style.innerHTML = `
+        tbody tr {
+          transition: background-color 0.2s ease;
+        }
+      `;
+      document.head.appendChild(style);
+    });
+  </script>
+
+</body>
+</html>
